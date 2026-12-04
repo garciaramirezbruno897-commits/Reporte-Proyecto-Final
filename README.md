@@ -50,17 +50,15 @@ En el área de control de intersecciones, Mohamad Hadis y colaboradores presenta
 
 La ciudad se representa como un grafo $G = (V, E)$, con $|V| = 64$ intersecciones y $|E| = 112$ calles bidireccionales. Hay 56 calles horizontales y 56 verticales. Cada nodo se identifica con un número entre 0 y 63. El costo de una calle ocupa 4 bits y puede tomar los siguientes valores:
 
-| Valor de $w_e$ | Significado |
-|---|---|
-| `0` | calle cerrada |
-| `1` | tránsito normal |
-| `2–15` | congestión |
+```math
+(1)\quad w_e = \begin{cases} 0, & \text{calle cerrada,} \\ 1, & \text{tránsito normal,} \\ 2, \dots, 15, & \text{congestión.} \end{cases}
+```
 
 Una ruta $P$ se evalúa sumando sus costos positivos:
 
-$$
-C(P) = \sum_{e \in P} w_e, \quad w_e > 0
-$$
+```math
+(2)\quad C(P) = \sum_{e \in P} w_e, \qquad w_e > 0.
+```
 
 El resultado representa unidades del modelo; no equivale directamente a minutos de recorrido. En la aplicación podemos elegir el origen y el destino, modificar una calle o generar escenarios con varios cierres y penalizaciones.
 
@@ -68,9 +66,9 @@ El resultado representa unidades del modelo; no equivale directamente a minutos 
 
 Para calcular la ruta usamos una variante sincrónica de Bellman-Ford [7], en lugar de recorrer los nodos de forma secuencial. Cada uno de los 64 elementos de procesamiento (PE) revisa las alternativas que llegan desde sus vecinos. La actualización de distancia es
 
-$$
-d_v^{(k+1)} = \min\left\{ d_v^{(k)}, \; \min_{u \in N(v),\, w(u,v) > 0} \left[ d_u^{(k)} + w(u,v) \right] \right\}
-$$
+```math
+(3)\quad d_v^{(k+1)} = \min\left\{ d_v^{(k)}, \; \min_{u \in N(v),\, w(u,v) > 0} \left[ d_u^{(k)} + w(u,v) \right] \right\}.
+```
 
 Inicialmente, la distancia al origen es cero y las demás se consideran infinitas. Los PE trabajan en paralelo durante 63 rondas, suficientes para propagar una ruta óptima en un grafo de 64 nodos con pesos positivos. Después, el motor reconstruye el camino a partir de los predecesores y obtiene la secuencia que seguirá el vehículo. Las 63 rondas corresponden a la etapa de relajación; la inicialización y la reconstrucción utilizan pasos adicionales.
 
@@ -127,9 +125,9 @@ En la Fig. 1 mostramos dos escenarios creados con el mismo modelo de 64 nodos. E
 
 En la tarjeta observamos los valores `09 2d 08`. Los dos primeros campos indican el origen 9 y el destino 45 en hexadecimal, mientras que el último muestra costo 8 en decimal. La distancia mínima entre los nodos 9 y 45 en una cuadrícula de 8 × 8 es
 
-$$
-|5 - 1| + |5 - 1| = 8
-$$
+```math
+(4)\quad |5 - 1| + |5 - 1| = 8,
+```
 
 El resultado mostrado en la tarjeta coincide con el costo de la ruta cuando las calles utilizadas tienen peso unitario. La Figura 2 muestra el montaje junto con la representación equivalente del recorrido entre los nodos 9 y 45.
 
@@ -161,13 +159,7 @@ Antes de cualquier uso vial real harían falta requisitos de seguridad más ampl
 
 La restricción `green_corridor.sdc` fija un reloj de 50 MHz, equivalente a 20 ns por ciclo. El motor de rutas ejecuta 63 rondas síncronas y luego reconstruye el camino con los predecesores. La reconstrucción requiere un ciclo por tramo y un ciclo para reconocer el origen. Para una ruta de $H$ tramos, el diseño necesita aproximadamente $65 + H$ ciclos desde que acepta el inicio hasta que indica que está listo.
 
-**Estimación derivada del RTL:** el tiempo es
-
-$$
-(65 + H) \times 20\text{ ns}
-$$
-
-Para el recorrido de 9 a 45, de 8 tramos, son unos 73 ciclos o 1.46 microsegundos. Para el máximo de 63 tramos en una ciudad de 64 nodos, son unos 128 ciclos o 2.56 microsegundos. Es una estimación del cálculo en la FPGA, no una medición física.
+**Estimación derivada del RTL:** el tiempo es $(65 + H) \times 20\text{ ns}$. Para el recorrido de 9 a 45, de 8 tramos, son unos 73 ciclos o 1.46 microsegundos. Para el máximo de 63 tramos en una ciudad de 64 nodos, son unos 128 ciclos o 2.56 microsegundos. Es una estimación del cálculo en la FPGA, no una medición física.
 
 El tiempo completo de respuesta es distinto. El comando UART contiene 115 bytes (comando, origen, destino y 112 pesos); a 9600 baudios y 8N1 tarda cerca de 120 ms en transmitirse por ese enlace, sin contar USB/ESP32 ni el procesamiento del anfitrión. La animación, configurada a 2 s por cruce, es una escala visual y no el tiempo del algoritmo ni una predicción de viaje. Para medir el sistema se recomienda registrar aceptación del comando y activación de `ready`, separando el tiempo de UART, cálculo y movimiento simulado.
 
